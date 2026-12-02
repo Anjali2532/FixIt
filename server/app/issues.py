@@ -1,10 +1,13 @@
 """Resident reports and administrator progress updates."""
 
-from flask import Blueprint, current_app, g, jsonify, request, send_file
+import re
 import uuid
 from datetime import timedelta
+
+from flask import Blueprint, current_app, g, jsonify, request, send_file
+from sqlalchemy import false, func, or_
+
 from .photos import save_photo, remove_photo, photo_path
-from sqlalchemy import func, or_
 
 from .extensions import db, limiter
 from .models import Issue, IssueUpdate, StaffContact
@@ -116,7 +119,14 @@ def list_issues():
         if request.args.get("attention") == "1":
             query = query.where(attention)
     search = request.args.get("q", "").strip()[:120]
-    if search:
+    number_match = re.fullmatch(r"#([0-9]+)", search)
+    if number_match:
+        report_id = int(number_match[1])
+        if 1 <= report_id <= 2_147_483_647:
+            query = query.where(Issue.id == report_id)
+        else:
+            query = query.where(false())
+    elif search:
         query = query.where(
             or_(
                 *(

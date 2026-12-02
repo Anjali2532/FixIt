@@ -10,6 +10,10 @@ export default function ReportDetail() {
     { user } = useAuth(),
     location = useLocation();
   const admin = user.role === "Administrator";
+  const reportList = {
+    pathname: dashboardPath(user),
+    search: location.state?.reportSearch || "",
+  };
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
@@ -91,7 +95,7 @@ export default function ReportDetail() {
   };
   return (
     <section className="dashboard-page">
-      <Link to={dashboardPath(user)}>← Back to reports</Link>
+      <Link to={reportList}>← Back to reports</Link>
       <Message>{error}</Message>
       {error && (
         <button onClick={() => setRetry((value) => value + 1)}>

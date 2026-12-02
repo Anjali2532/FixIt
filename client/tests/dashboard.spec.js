@@ -180,3 +180,54 @@ test("resident sorting and shared URLs do not reveal other residents reports", a
   expect(response.status()).toBe(200);
   expect((await response.json()).total_all).toBe(34);
 });
+
+test("search by report number returns one report", async ({ page }) => {
+  const firstReport = page.locator("tbody tr td:first-child a").first();
+  const link = await firstReport.getAttribute("href");
+  const number = link.split("/").pop();
+
+  await waitForList(page, () =>
+    page
+      .getByRole("searchbox", { name: "Search reports" })
+      .fill(`#${number}`),
+  );
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(firstReport).toHaveAttribute("href", link);
+  await expect(page.getByText("Showing 1 of 100 reports")).toBeVisible();
+  await screenshot(page, "week6-report-number-search.png");
+});
+
+for (const width of [1280, 390]) {
+  test(`back to reports restores the filtered page at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const listUrl = "/admin/dashboard?status=Reported&sort=oldest&page=2";
+    const reportLinks = page.locator(
+      width === 390 ? ".report-list .report-row" : "tbody tr td:first-child a",
+    );
+    await page.goto(listUrl);
+    await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
+    const firstReport = await reportLinks.first().getAttribute("href");
+
+    await reportLinks.first().click();
+    await expect(
+      page.getByRole("heading", { name: "Issue details" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Back to reports" }).click();
+
+    await expect(page).toHaveURL(listUrl);
+    await expect(page.getByText("Page 2 of 2", { exact: true })).toBeVisible();
+    await expect(reportLinks.first()).toHaveAttribute("href", firstReport);
+  });
+}
+
+test("a directly opened report goes back to the dashboard", async ({ page }) => {
+  const report = await page
+    .locator("tbody tr td:first-child a")
+    .first()
+    .getAttribute("href");
+  await page.goto(report);
+  await page.getByRole("link", { name: "Back to reports" }).click();
+  await expect(page).toHaveURL("/admin/dashboard");
+});

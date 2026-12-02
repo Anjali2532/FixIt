@@ -193,7 +193,7 @@ export default function Reports() {
             id="search"
             name="q"
             type="search"
-            placeholder="Title, description or location"
+            placeholder="Report #123 or keyword"
             value={filters.q}
             onChange={change}
             maxLength={120}
@@ -375,7 +375,10 @@ export default function Reports() {
                   {data.issues.map((issue) => (
                     <tr key={issue.id}>
                       <td>
-                        <Link to={`/reports/${issue.id}`}>
+                        <Link
+                          to={`/reports/${issue.id}`}
+                          state={{ reportSearch: location.search }}
+                        >
                           #{issue.id} · {issue.title}
                         </Link>
                         {issue.photo_url && <small>Photo attached</small>}
@@ -401,6 +404,7 @@ export default function Reports() {
                   className="report-row"
                   key={issue.id}
                   to={`/reports/${issue.id}`}
+                  state={{ reportSearch: location.search }}
                 >
                   <div>
                     <span className="report-meta">

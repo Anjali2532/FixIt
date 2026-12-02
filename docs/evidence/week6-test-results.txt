@@ -1,0 +1,20 @@
+FixIt verification on December 2, 2026 (IST)
+
+Backend suite with SQLite: 115 passed.
+Backend suite with PostgreSQL: 115 passed on an isolated local test database.
+Both runs reported 12 existing Flask-SQLAlchemy migration deprecation warnings.
+Frontend production build: passed.
+
+Chrome browser suite against a local demo with 100 sample reports: 10 passed.
+- filtered page and order survive refresh
+- column buttons toggle both sort directions
+- back navigation restores filters and changing a filter resets the page
+- a shared filter URL works and clear filters restores all reports
+- mobile filters restore without horizontal page overflow
+- resident sorting and shared URLs do not reveal other residents reports
+- search by report number returns one report
+- back to reports restores the filtered page at 1280px
+- back to reports restores the filtered page at 390px
+- a directly opened report goes back to the dashboard
+
+The 390-pixel check used a browser viewport, not a physical phone.

@@ -5,7 +5,7 @@ import pytest
 from server.app.extensions import db
 from server.app.models import Issue, User
 from server.app.security.access import utc_now
-from server.tests.test_issues import signup, admin
+from server.tests.test_issues import admin, report, signup
 
 
 def reports_for_sorting(client):
@@ -100,3 +100,42 @@ def test_sorting_accepts_only_supported_options(client, value):
     response = client.get("/api/issues", query_string={"sort": value})
     assert response.status_code == 400
     assert db.session.query(Issue).count() == 47
+
+
+def test_report_number_search_uses_an_exact_match(client, app):
+    signup(client)
+    issue = report(client).json["issue"]
+    report_number = f"#{issue['id']}"
+    second_issue = report(client, title=f"Follow up on {report_number}").json[
+        "issue"
+    ]
+
+    response = client.get("/api/issues", query_string={"q": f" {report_number} "})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json["issues"]] == [issue["id"]]
+
+    response = client.get("/api/issues", query_string={"q": str(issue["id"])})
+    assert [item["id"] for item in response.json["issues"]] == [second_issue["id"]]
+
+    other = app.test_client()
+    signup(other, "other@example.test")
+    response = other.get("/api/issues", query_string={"q": report_number})
+    assert response.json["total"] == 0
+
+    admin(other)
+    response = other.get("/api/issues", query_string={"q": report_number})
+    assert [item["id"] for item in response.json["issues"]] == [issue["id"]]
+
+    response = other.get(
+        "/api/issues", query_string={"q": report_number, "category": "Plumbing"}
+    )
+    assert response.json["total"] == 0
+
+
+@pytest.mark.parametrize("query", ["#0", "#99999", "#2147483648"])
+def test_missing_report_numbers_return_no_results(client, query):
+    signup(client)
+    report(client, title=f"Follow up on {query}")
+    response = client.get("/api/issues", query_string={"q": query})
+    assert response.status_code == 200
+    assert response.json["issues"] == []
